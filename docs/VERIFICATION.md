@@ -1,0 +1,36 @@
+# Verification log
+
+Every claim here comes from a command that was run in this environment. Raw output is in `docs/evidence/`.
+
+## What was verified
+
+| Claim | How | Evidence |
+| --- | --- | --- |
+| Arabic letters join correctly | shaped `مرحبا` and compared the glyph count with the character count, then looked at the rendered page | `tests/rendering.rs`, `docs/evidence/render-check.txt` |
+| Latin inside an Arabic paragraph keeps its own direction and font | rendered `هذا نص عربي للاختبار Hello world in the middle.` and inspected the raster | `docs/evidence/render-check.txt`, page image |
+| The PDF is structurally valid | `qpdf --check` reports no syntax or stream errors | `docs/evidence/render-check.txt` |
+| The font is embedded as a CID font with a Unicode map | `pdffonts` shows `CID TrueType`, `emb yes`, `uni yes` | `docs/evidence/render-check.txt` |
+| Text is extractable, not just drawn | `pdftotext` returns the Arabic heading and body | `docs/evidence/e2e.txt` checks 06-07 |
+| Pages rasterise | `pdftoppm` writes a PNG for page 1 | `docs/evidence/e2e.txt` check 08 |
+| RTL paragraphs are set flush right | paragraph direction comes from the Unicode algorithm; checked on the rendered page | `src/shape.rs::is_rtl_paragraph`, `src/layout.rs` |
+
+## Research Protocol notes
+
+- **No Chromium, no external renderer.** The PDF is written byte by byte by `src/pdf.rs`: objects, a
+  cross-reference table, an embedded TrueType font as `CIDFontType2` with `Identity-H` encoding, and
+  a `ToUnicode` CMap so the text stays selectable. This was chosen because a headless browser would
+  bring its own shaping and defeat the point of the project.
+- **Shaping and bidi are libraries, not guesses.** `rustybuzz` performs HarfBuzz shaping and
+  `unicode-bidi` performs the Unicode bidirectional algorithm; neither is reimplemented here.
+- **Font fallback.** The primary font is an Arabic face; characters it does not cover are shaped with
+  a Latin face and drawn from a second embedded font. Without that, Latin text inside Arabic
+  paragraphs rendered as empty boxes, which the first render showed.
+
+## Known limits at BUILD
+
+- Only `--font` (primary) and `--fallback` are configurable; there is no font stack per script yet.
+- No bold or italic: inline emphasis is flattened to plain text, because a second face would need
+  its own shaping pass.
+- Tables are parsed but laid out as paragraphs.
+- Justification, hyphenation and page numbers are not implemented.
+- Windows and macOS behaviour is unverified.

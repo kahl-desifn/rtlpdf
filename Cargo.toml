@@ -1,0 +1,24 @@
+[package]
+name = "rtlpdf"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "Markdown to PDF with correct Arabic, Hebrew and Persian shaping and bidirectional layout"
+license = "MIT"
+repository = "https://github.com/kahl-desifn/rtlpdf"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+pulldown-cmark = "0.12"
+rustybuzz = "0.18"
+thiserror = "2"
+ttf-parser = "0.25"
+unicode-bidi = "0.3"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

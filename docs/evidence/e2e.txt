@@ -1,0 +1,11 @@
+binary: rtlpdf 0.1.0
+ok 01  renders the Arabic fixture
+ok 02  output starts with a PDF header
+ok 03  qpdf finds no syntax errors
+ok 04  the font is embedded
+ok 05  the font is a CID TrueType font
+ok 06  text extraction returns the Arabic heading
+ok 07  text extraction keeps the body text
+ok 08  the page rasterises
+----
+e2e: 8 checks, 0 failures
