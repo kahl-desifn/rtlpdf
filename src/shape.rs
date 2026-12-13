@@ -34,6 +34,7 @@ pub struct ShapedRun {
 
 impl ShapedRun {
     /// Empty run.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.glyphs.is_empty()
     }
@@ -41,8 +42,13 @@ impl ShapedRun {
 
 /// Shape one line of text into visual runs.
 ///
-/// Bidirectional levels come from the Unicode algorithm, shaping from HarfBuzz,
+/// # Errors
+///
+/// Returns an error when the font cannot be loaded for shaping.
+///
+/// Bidirectional levels come from the Unicode algorithm, shaping from `HarfBuzz`,
 /// so Arabic and Hebrew join correctly and Latin words inside them stay upright.
+#[allow(clippy::too_many_lines)] // The bidi split, the font split and the shaping pass read best together.
 pub fn shape_line(text: &str, fonts: &[&Font], size: f32) -> Result<Vec<ShapedRun>> {
     if text.is_empty() || fonts.is_empty() {
         return Ok(Vec::new());
@@ -144,10 +150,14 @@ pub fn shape_line(text: &str, fonts: &[&Font], size: f32) -> Result<Vec<ShapedRu
             } else {
                 String::new()
             };
+            // Advances come from a font whose units fit comfortably in f32.
+            #[allow(clippy::cast_precision_loss)]
             let shaped_advance = font.units_to_text_space(position.x_advance as f32, size);
-            let advance = font.advance_scaled(info.glyph_id as u16, size);
+            #[allow(clippy::cast_possible_truncation)] // Glyph ids are u16 by definition.
+            let glyph_id = info.glyph_id as u16;
+            let advance = font.advance_scaled(glyph_id, size);
             run.glyphs.push(Glyph {
-                id: info.glyph_id as u16,
+                id: glyph_id,
                 advance,
                 shaped_advance,
                 cluster_text,
@@ -166,12 +176,12 @@ pub fn shape_line(text: &str, fonts: &[&Font], size: f32) -> Result<Vec<ShapedRu
 }
 
 /// Whether the paragraph's base direction is right-to-left.
+#[must_use]
 pub fn is_rtl_paragraph(text: &str) -> bool {
     let bidi = BidiInfo::new(text, None);
     bidi.paragraphs
         .first()
-        .map(|paragraph| paragraph.level.is_rtl())
-        .unwrap_or(false)
+        .is_some_and(|paragraph| paragraph.level.is_rtl())
 }
 
 /// First font that has a glyph for `ch`, defaulting to the primary font.
@@ -185,6 +195,7 @@ fn pick_font(ch: char, fonts: &[&Font]) -> usize {
 }
 
 /// Total width of a shaped line.
+#[must_use]
 pub fn line_width(runs: &[ShapedRun]) -> f32 {
     runs.iter().map(|run| run.width).sum()
 }

@@ -1,14 +1,11 @@
-test markdown::tests::parses_lists_and_code ... ok
+running 3 tests
+test direction_detection_is_total ... ok
+test rendering_never_panics ... ok
+test shaping_never_panics ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.48s
 
-     Running unittests src/main.rs (target/debug/build/rtlpdf/dfc91f34af6493c6/out/rtlpdf-dfc91f34af6493c6)
-
-running 0 tests
-
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-
-     Running tests/rendering.rs (target/debug/build/rtlpdf/ab227642a443d834/out/rendering-ab227642a443d834)
+     Running tests/rendering.rs (target/debug/build/rtlpdf/678a384028ebdb74/out/rendering-678a384028ebdb74)
 
 running 3 tests
 test detects_paragraph_direction ... ok

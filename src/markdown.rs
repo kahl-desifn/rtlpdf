@@ -32,6 +32,8 @@ pub enum Block {
 /// Inline formatting is flattened to text: shaping is the interesting part here,
 /// and bold or italic runs would need a second font. Emphasis is kept in the
 /// document text so nothing is lost.
+#[must_use]
+#[allow(clippy::match_same_arms, clippy::items_after_statements)] // The event arms mirror pulldown-cmark's shape; splitting them would hide the mapping.
 pub fn parse(source: &str) -> Vec<Block> {
     let mut options = Options::empty();
     options.insert(Options::ENABLE_STRIKETHROUGH);
@@ -94,6 +96,7 @@ pub fn parse(source: &str) -> Vec<Block> {
                 }
                 buffer.clear();
             }
+            #[allow(clippy::match_same_arms)] // Text and inline code are both literal text here.
             Event::Text(text) => {
                 if let Some(code) = code.as_mut() {
                     code.push_str(&text);

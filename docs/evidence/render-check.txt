@@ -1,9 +1,6 @@
-# render check (2026-12-12T09:51:10Z)
-wrote /tmp/final.pdf (4 blocks, 937620 bytes)
+# render check (2026-12-13T09:46:33Z)
+wrote /tmp/final2.pdf (4 blocks, 937620 bytes)
 $ qpdf --check
-checking /tmp/final.pdf
-PDF Version: 1.7
-File is not encrypted
 File is not linearized
 No syntax or stream encoding errors found; the file may still contain
 errors that qpdf cannot detect
@@ -19,6 +16,6 @@ $ pdftotext
 ‫• عنصر أول‬
 
 ‫• عنصر ثاني‬
-
-$ pdftoppm -r 90 -png -f 1 -l 1
--rw-r--r-- 1 sandbox sandbox 13716 Dec 12 11:51 /tmp/final-page-1.png
+$ pdfinfo (large)
+Pages:           62
+File size:       1666048 bytes

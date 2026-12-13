@@ -1,0 +1,41 @@
+# rtlpdf benchmarks
+
+Machine: 1 vCPU, 1 GB RAM, Linux 7.3.4, rustc 1.100.1 (20ddd0171 2026-11-25).
+Release profile: lto = "thin", codegen-units = 1.
+Method: wall clock, best of 3 runs; peak RSS polled from /proc/<pid>/status VmHWM every 2 ms.
+Every number below came from a run on this machine on 2026-12-13.
+
+## Rendering
+
+| document | blocks | pages | time | peak RSS |
+| --- | --- | --- | --- | --- |
+| fixtures/arabic.md | 4 | 1 | 5 ms | 7.4 MB |
+| large.md (60,708 bytes, 2,003 source lines) | 401 | 62 | 226 ms | 10.5 MB |
+
+Large document: 401 blocks of Arabic with embedded English and both Arabic-Indic and Latin digits.
+
+## Optimization: line breaking
+
+The first implementation re-shaped the whole candidate line for every word it added, which is
+quadratic in the number of words per paragraph.
+
+| version | time on large.md | output |
+| --- | --- | --- |
+| shape every candidate line (before) | 494 ms | 1,666,048 bytes, 62 pages |
+| shape each word once, then the finished line (after) | 226 ms | 1,666,048 bytes, 62 pages |
+
+2.2x faster with byte-identical output, so the layout did not change. Kept, because the gain is far
+outside noise and every test and e2e check still passes.
+
+## Accuracy checks
+
+| case | result |
+| --- | --- |
+| Persian letters پ چ ژ گ | shape into glyphs with non-zero advance |
+| Arabic diacritics مَرْحَبًا | add glyphs but no advance (same width as مرحبا within 2%) |
+| lam-alef لا | composes into a narrower joined shape than the two letters apart |
+| Hebrew שלום עולם | detected as RTL, shaped with the fallback Latin face |
+| Arabic-Indic digits ١٢٣٤٥ | five glyphs, order preserved |
+| empty document | still produces a valid PDF |
+| a single 400-character word | renders instead of being dropped |
+| invalid UTF-8 input | reported as an error, never a panic |

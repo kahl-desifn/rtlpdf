@@ -20,6 +20,10 @@ pub struct Font {
 
 impl Font {
     /// Load a font from disk.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the file cannot be read or is not a TrueType font.
     pub fn load(path: &Path) -> Result<Self> {
         let bytes = fs::read(path).map_err(|err| io(path, err))?;
         let face = Face::parse(&bytes, 0).map_err(|err| Error::Font(err.to_string()))?;
@@ -79,9 +83,8 @@ impl Font {
                 return f32::from(advance);
             }
         }
-        let face = match Face::parse(&self.bytes, 0) {
-            Ok(face) => face,
-            Err(_) => return 0.0,
+        let Ok(face) = Face::parse(&self.bytes, 0) else {
+            return 0.0;
         };
         let advance = face.glyph_hor_advance(GlyphId(glyph)).unwrap_or_default();
         self.advances.borrow_mut()[index] = Some(advance);

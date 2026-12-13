@@ -39,6 +39,11 @@ pub struct Line {
 }
 
 /// Render blocks into a finished PDF.
+///
+/// # Errors
+///
+/// Returns an error when shaping a run fails.
+#[allow(clippy::too_many_lines)] // One pass over the blocks: splitting it would only move state around.
 pub fn render(blocks: &[Block], fonts: &[&Font], options: &LayoutOptions) -> Result<Vec<u8>> {
     let mut pdf = PdfBuilder::new(fonts, options.page);
     pdf.begin_page();
@@ -59,7 +64,7 @@ pub fn render(blocks: &[Block], fonts: &[&Font], options: &LayoutOptions) -> Res
             Block::ListItem { depth, text } => (
                 format!("• {text}"),
                 options.body_size,
-                options.body_size * (*depth as f32 + 0.5),
+                options.body_size * (f32::from(u16::try_from(*depth).unwrap_or(u16::MAX)) + 0.5),
             ),
             Block::Code(text) => (text.clone(), options.body_size * 0.9, options.body_size),
             Block::Rule => {
@@ -110,28 +115,45 @@ pub fn render(blocks: &[Block], fonts: &[&Font], options: &LayoutOptions) -> Res
     Ok(pdf.finish())
 }
 
-/// Break text into lines that fit `max_width`, shaping each line separately.
+/// Break text into lines that fit `max_width`.
+///
+/// # Errors
+///
+/// Returns an error when shaping a word or a line fails.
+///
+/// Words are shaped once to measure them and the finished line is shaped once
+/// more as a whole, so a paragraph costs one shaping pass per word instead of
+/// re-shaping every growing candidate line.
 pub fn wrap(text: &str, fonts: &[&Font], size: f32, max_width: f32) -> Result<Vec<Line>> {
     let mut lines = Vec::new();
+    let space_width = shape_line(" ", fonts, size).map(|runs| line_width(&runs))?;
     for paragraph in text.split('\n') {
-        let mut current = String::new();
+        let mut current: Vec<&str> = Vec::new();
+        let mut current_width = 0.0_f32;
         for word in paragraph.split_whitespace() {
-            let candidate = if current.is_empty() {
-                word.to_string()
+            let word_width = shape_line(word, fonts, size).map(|runs| line_width(&runs))?;
+            let needed = if current.is_empty() {
+                word_width
             } else {
-                format!("{current} {word}")
+                space_width + word_width
             };
-            let runs = shape_line(&candidate, fonts, size)?;
-            if line_width(&runs) <= max_width || current.is_empty() {
-                current = candidate;
-            } else {
-                let runs = shape_line(&current, fonts, size)?;
+            if !current.is_empty() && current_width + needed > max_width {
+                let joined = current.join(" ");
+                let runs = shape_line(&joined, fonts, size)?;
                 lines.push(Line { runs, size });
-                current = word.to_string();
+                current.clear();
+                current_width = 0.0;
             }
+            if current.is_empty() {
+                current_width = word_width;
+            } else {
+                current_width += space_width + word_width;
+            }
+            current.push(word);
         }
         if !current.is_empty() {
-            let runs = shape_line(&current, fonts, size)?;
+            let joined = current.join(" ");
+            let runs = shape_line(&joined, fonts, size)?;
             lines.push(Line { runs, size });
         }
     }

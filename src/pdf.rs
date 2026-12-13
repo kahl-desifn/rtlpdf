@@ -97,13 +97,9 @@ impl PdfBuilder {
                     .entry(glyph.id)
                     .or_insert_with(|| glyph.cluster_text.clone());
             }
-            font.widths.entry(glyph.id).or_insert_with(|| {
-                if size > 0.0 {
-                    (glyph.advance / size * 1000.0).round() as u16
-                } else {
-                    0
-                }
-            });
+            font.widths
+                .entry(glyph.id)
+                .or_insert_with(|| width_in_thousandths(glyph.advance, size));
         }
         let _ = writeln!(
             self.current,
@@ -120,6 +116,8 @@ impl PdfBuilder {
     }
 
     /// Finish the document and return its bytes.
+    #[must_use]
+    #[allow(clippy::too_many_lines, clippy::items_after_statements)] // The object table is written in one place so the offsets stay readable.
     pub fn finish(mut self) -> Vec<u8> {
         if !self.current.is_empty() {
             self.pages.push(std::mem::take(&mut self.current));
@@ -233,6 +231,20 @@ impl PdfBuilder {
             .as_bytes(),
         );
         out
+    }
+}
+
+/// Glyph width in thousandths of an em, clamped to what a PDF width array allows.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn width_in_thousandths(advance: f32, size: f32) -> u16 {
+    if size <= 0.0 || !advance.is_finite() {
+        return 0;
+    }
+    let value = (advance / size * 1000.0).round();
+    if value <= 0.0 {
+        0
+    } else {
+        value.min(f32::from(u16::MAX)) as u16
     }
 }
 

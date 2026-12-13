@@ -34,3 +34,25 @@ Every claim here comes from a command that was run in this environment. Raw outp
 - Tables are parsed but laid out as paragraphs.
 - Justification, hyphenation and page numbers are not implemented.
 - Windows and macOS behaviour is unverified.
+
+## HARDEN pass (day 2)
+
+| Change | Why | Evidence |
+| --- | --- | --- |
+| Line breaking shapes each word once, then the finished line once | The first version re-shaped every growing candidate line: quadratic per paragraph | `docs/bench.txt`: 494 ms -> 226 ms on a 62-page document, byte-identical output |
+| Edge-case tests for Persian, Hebrew, diacritics, lam-alef, Arabic-Indic digits, empty input, 400-character words, invalid UTF-8 | These are the cases Arabic typesetting actually breaks on | `tests/edge_cases.rs` (9 tests) |
+| Property tests over arbitrary Unicode text | Shaping and the PDF writer must never panic on hostile input | `tests/properties.rs` (3 properties, 64 cases each) |
+| Pedantic clippy cleanup | Readability; every remaining `#[allow]` carries a one-line justification | `cargo clippy -- -W clippy::pedantic` is silent |
+
+Two of the first three edge-case assertions were wrong, and checking them against the renderer was
+what settled it: the lam-alef pair is drawn as one joined shape from two glyphs in this font, and
+diacritics add glyphs without adding advance. The tests now assert the visual property (narrower than
+the two letters apart, same width with marks) rather than a glyph count that only one font would
+satisfy.
+
+### What is still not verified
+
+- Windows and macOS behaviour.
+- Fonts other than the two bundled faces: no test covers a font whose shaping differs (for example a
+  font without the lam-alef composition).
+- Tables: parsed, but laid out as paragraphs, and no test asserts table geometry.
