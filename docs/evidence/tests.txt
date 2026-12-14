@@ -1,9 +1,11 @@
+     Running tests/properties.rs (target/debug/build/rtlpdf/88c801cde0b4cd6c/out/properties-88c801cde0b4cd6c)
+
 running 3 tests
 test direction_detection_is_total ... ok
 test rendering_never_panics ... ok
 test shaping_never_panics ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.48s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.02s
 
      Running tests/rendering.rs (target/debug/build/rtlpdf/678a384028ebdb74/out/rendering-678a384028ebdb74)
 

@@ -65,6 +65,16 @@ else
   echo "skip     pdftoppm not installed"
 fi
 
+
+run "$BIN" fixtures/arabic.html -o "$WORK/html.pdf" --font "$FONT"
+check "renders the HTML fixture" '[ "$STATUS" -eq 0 ] && [ -s "$WORK/html.pdf" ]'
+if command -v pdftotext >/dev/null 2>&1; then
+  run pdftotext "$WORK/html.pdf" -
+  check "HTML heading survives extraction" 'printf "%s" "$OUT" | grep -q "عنوان الصفحة"'
+  check "HTML list items keep their bullets" 'printf "%s" "$OUT" | grep -q "• البند الأول"'
+  check "HTML entities are decoded" 'printf "%s" "$OUT" | grep -q "&"'
+fi
+
 echo "----"
 echo "e2e: $CHECKS checks, $FAILS failures"
 rm -rf "$WORK"

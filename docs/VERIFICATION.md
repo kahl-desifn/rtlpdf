@@ -56,3 +56,21 @@ satisfy.
 - Fonts other than the two bundled faces: no test covers a font whose shaping differs (for example a
   font without the lam-alef composition).
 - Tables: parsed, but laid out as paragraphs, and no test asserts table geometry.
+
+## HARDEN pass (day 3): HTML input
+
+The project brief says Markdown **and HTML**, and only Markdown existed. Added `src/html.rs`: a
+block-structure reader for headings, paragraphs, lists, `pre`, `hr` and `br`, with character
+references decoded and `<script>`/`<style>` contents skipped. Format is chosen by extension or
+`--format`.
+
+| Claim | How | Evidence |
+| --- | --- | --- |
+| An Arabic HTML page renders with the same quality as Markdown | rendered `fixtures/arabic.html`, inspected the page and the extracted text | `docs/evidence/render-check.txt`, e2e checks for HTML |
+| Lists keep their bullets | `pdftotext` shows `• البند الأول` | `docs/evidence/e2e.txt` |
+| Entities are decoded | `&amp;` becomes `&` in the extracted text | `docs/evidence/e2e.txt` |
+| Unclosed tags do not lose text | unit test with `<h2>` never closed | `src/html.rs::tests::unclosed_tags_still_produce_text` |
+| Script and style bodies never reach the page | unit test | `src/html.rs::tests::skips_script_and_style_contents` |
+
+This is a subset of HTML on purpose: no CSS, no tables, no images. Anything a browser would compute
+from a stylesheet is out of scope, and the README says so.

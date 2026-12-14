@@ -1,5 +1,6 @@
-# render check (2026-12-13T09:46:33Z)
-wrote /tmp/final2.pdf (4 blocks, 937620 bytes)
+# render check (2026-12-14T09:47:56Z)
+## markdown
+wrote /tmp/f1.pdf (4 blocks, 937620 bytes)
 $ qpdf --check
 File is not linearized
 No syntax or stream encoding errors found; the file may still contain
@@ -16,6 +17,19 @@ $ pdftotext
 ‫• عنصر أول‬
 
 ‫• عنصر ثاني‬
-$ pdfinfo (large)
-Pages:           62
-File size:       1666048 bytes
+
+## html
+wrote /tmp/f2.pdf (7 blocks, 938612 bytes)
+$ qpdf --check
+File is not linearized
+No syntax or stream encoding errors found; the file may still contain
+errors that qpdf cannot detect
+$ pdftotext
+‫عنوان الصفحة‬
+‫هذه فقرة عربية تحتوي على نص عربي وكلمة ‪.English‬‬
+‫• البند الأول‬
+
+‫• البند الثاني‬
+
+‫فقرة أخيرة & رمز‪.‬‬
+

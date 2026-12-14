@@ -7,5 +7,9 @@ ok 05  the font is a CID TrueType font
 ok 06  text extraction returns the Arabic heading
 ok 07  text extraction keeps the body text
 ok 08  the page rasterises
+ok 09  renders the HTML fixture
+ok 10  HTML heading survives extraction
+ok 11  HTML list items keep their bullets
+ok 12  HTML entities are decoded
 ----
-e2e: 8 checks, 0 failures
+e2e: 12 checks, 0 failures

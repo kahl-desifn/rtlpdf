@@ -7,9 +7,18 @@ use anyhow::{Context, Result};
 use clap::Parser;
 
 use rtlpdf::font::Font;
+use rtlpdf::html;
 use rtlpdf::layout::{render, LayoutOptions};
 use rtlpdf::markdown;
 use rtlpdf::pdf::PageSize;
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum InputFormat {
+    /// Markdown
+    Markdown,
+    /// HTML
+    Html,
+}
 
 #[derive(Parser)]
 #[command(
@@ -29,6 +38,9 @@ struct Cli {
     /// Fallback font for characters the primary font does not cover
     #[arg(long, default_value = "fonts/DejaVuSans.ttf")]
     fallback: PathBuf,
+    /// Force the input format instead of guessing from the extension
+    #[arg(long, value_enum)]
+    format: Option<InputFormat>,
     /// Body text size in points
     #[arg(long, default_value_t = 12.0)]
     size: f32,
@@ -54,7 +66,23 @@ fn run(cli: &Cli) -> Result<()> {
     let font = Font::load(&cli.font).with_context(|| format!("loading {}", cli.font.display()))?;
     let fallback =
         Font::load(&cli.fallback).with_context(|| format!("loading {}", cli.fallback.display()))?;
-    let blocks = markdown::parse(&source);
+    let is_html = match cli.format {
+        Some(InputFormat::Html) => true,
+        Some(InputFormat::Markdown) => false,
+        None => matches!(
+            cli.input
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .map(str::to_ascii_lowercase)
+                .as_deref(),
+            Some("html" | "htm")
+        ),
+    };
+    let blocks = if is_html {
+        html::parse(&source)
+    } else {
+        markdown::parse(&source)
+    };
     let options = LayoutOptions {
         page: PageSize::A4,
         margin: cli.margin,
